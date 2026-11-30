@@ -120,7 +120,8 @@ gives \code{NA}.
 followed by \code{d}, \code{m} or \code{s}, must be in the value exactly as in the
 pattern.
 \item A sign can always be written right before the degrees: \code{+}, \code{-}, or a
-Unicode minus (U+2212), en dash \verb{–} or em dash \verb{—}. With \code{H}, the rules are
+Unicode minus (U+2212), en dash \verb{–} or em dash \verb{—}. Spaces may follow
+the sign: \code{"- 45"}. With \code{H}, the rules are
 the same as with \code{format = NULL}: \code{"-45S"} and \code{"+45S"} give -45, but
 \code{"-45N"} gives \code{NA}, because the minus sign and the letter disagree.
 }

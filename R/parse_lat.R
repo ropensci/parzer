@@ -43,7 +43,8 @@
 #'   followed by `d`, `m` or `s`, must be in the value exactly as in the
 #'   pattern.
 #' - A sign can always be written right before the degrees: `+`, `-`, or a
-#'   Unicode minus (U+2212), en dash `–` or em dash `—`. With `H`, the rules are
+#'   Unicode minus (U+2212), en dash `–` or em dash `—`. Spaces may follow
+#'   the sign: `"- 45"`. With `H`, the rules are
 #'   the same as with `format = NULL`: `"-45S"` and `"+45S"` give -45, but
 #'   `"-45N"` gives `NA`, because the minus sign and the letter disagree.
 #'

@@ -218,10 +218,9 @@ double convert_lat(std::string& str) {
     Rcpp::warning("invalid cardinal direction, got: " + str);
   } else {
     const std::string letter = extract_nsew(str, "ns");
-    const bool leading_minus = is_negative(str);
+    // a minus sign before the first digit, e.g. "-45", "N -45" or "N - 45"
+    const bool minus = is_negative(str);
     std::vector<double> nums = extract_floats_from_string(str);
-    // "N -45": the minus sign sits after the letter, so it is in the first slot
-    const bool minus = leading_minus || (!nums.empty() && std::signbit(nums[0]));
     const double dir_val = direction(letter, minus, orig);
     ret = Rcpp::NumericVector::is_na(dir_val) ? NA_REAL : nums_to_decimal(nums, orig, dir_val);
 
@@ -255,10 +254,9 @@ double convert_lon(std::string& str) {
     Rcpp::warning("invalid cardinal direction, got: " + str);
   } else {
     const std::string letter = extract_nsew(str, "ew");
-    const bool leading_minus = is_negative(str);
+    // a minus sign before the first digit, e.g. "-45", "N -45" or "N - 45"
+    const bool minus = is_negative(str);
     std::vector<double> nums = extract_floats_from_string(str);
-    // "N -45": the minus sign sits after the letter, so it is in the first slot
-    const bool minus = leading_minus || (!nums.empty() && std::signbit(nums[0]));
     const double dir_val = direction(letter, minus, orig);
     ret = Rcpp::NumericVector::is_na(dir_val) ? NA_REAL : nums_to_decimal(nums, orig, dir_val);
 

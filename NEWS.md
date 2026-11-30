@@ -1,3 +1,10 @@
+parzer 0.6.0.9000
+================
+
+### BUG FIX
+
+* A minus sign that is separated from the digits is now read: "- 45.5", "(- 45.5)" and "S - 45" give -45.5, -45.5 and -45, and "N - 45" gives `NA` with a warning, like "N -45". Before, the minus sign was lost and "N - 45" gave 45. The `format` argument of `parse_lat()`, `parse_lon()` and `parse_llstr()` accepts spaces between a sign and the digits too, so "- 45.5" is read with `"DD.d"`. Thanks to Chen-Yang Su (#66).
+
 parzer 0.6.0
 ============
 

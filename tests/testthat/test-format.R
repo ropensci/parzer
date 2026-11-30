@@ -401,6 +401,40 @@ test_that("format: a minus sign and N or E disagree, as with format = NULL", {
   expect_equal(parse_lat(c("-45S", "+45S", "+45N")), c(-45, -45, 45))
 })
 
+test_that("format: spaces between the sign and the digits, as with format = NULL", {
+  expect_equal(
+    parse_lat(
+      c("- 45.5", "-45.5", "+ 45.5", "\u2212 45.5", "\t- 45.5"),
+      format = "DD.d"
+    ),
+    c(-45.5, -45.5, 45.5, -45.5, -45.5)
+  )
+  expect_equal(parse_lat("- 45 30", format = "DD MM"), -45.5)
+  expect_equal(parse_lat("(- 45.5)", format = "(DD.d)"), -45.5)
+  expect_equal(parse_lon("- 120", format = "DDD"), -120)
+  expect_equal(parse_lat("S - 45", format = "H DD"), -45)
+  expect_equal(parse_lon("W - 120", format = "H DDD"), -120)
+  expect_warning(
+    res <- parse_lat("N - 45", format = "H DD"),
+    "minus sign and direction letter disagree"
+  )
+  expect_identical(res, NA_real_)
+  expect_warning(
+    res <- parse_lon("E \u2212 120", format = "H DDD"),
+    "minus sign and direction letter disagree"
+  )
+  expect_identical(res, NA_real_)
+  # spaces are only allowed after a sign, not elsewhere in a digit block
+  expect_warning(parse_lat("N 45", format = "HDD"), "does not match format")
+  expect_warning(parse_lat("4 5", format = "DD"), "does not match format")
+  # same results with format = NULL
+  expect_equal(parse_lat(c("- 45.5", "S - 45")), c(-45.5, -45))
+  # both coordinates of parse_llstr()
+  res <- parse_llstr("- 45 - 120", format = "DD DDD")
+  expect_equal(res$lat, -45)
+  expect_equal(res$lon, -120)
+})
+
 test_that("format: H only accepts the letters of its own pair", {
   expect_warning(
     res <- parse_lat(c("45E", "45w"), format = "DDH"),
