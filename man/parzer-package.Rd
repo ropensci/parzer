@@ -36,6 +36,7 @@ Other contributors:
   \item Alec L. Robitaille (\href{https://orcid.org/0000-0002-4706-1762}{ORCID}) [contributor]
   \item Maëlle Salmon (\href{https://orcid.org/0000-0002-2815-0399}{ORCID}) [contributor]
   \item Hiroaki Yutani [contributor]
+  \item Chen-Yang Su [contributor]
   \item Jeffrey Bogan (C++ code originally from Jeffrey Bogan, but completely re-written) [contributor]
   \item Julien Brun (\href{https://orcid.org/0000-0002-7751-6238}{ORCID}) (Julien Brun reviewed the package, see https://github.com/ropensci/onboarding/issues/341) [reviewer]
   \item Maria Munafó (Maria Munafó reviewed the package, see https://github.com/ropensci/onboarding/issues/341) [reviewer]
