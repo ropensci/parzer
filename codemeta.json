@@ -58,7 +58,8 @@
     {
       "@type": "Person",
       "givenName": "Chen-Yang",
-      "familyName": "Su"
+      "familyName": "Su",
+      "@id": "https://orcid.org/0000-0001-6071-4660"
     },
     {
       "@type": "Person",
@@ -167,7 +168,7 @@
   "applicationCategory": "Geospatial",
   "isPartOf": "https://ropensci.org",
   "keywords": ["geospatial", "data", "latitude", "longitude", "parser", "coordinates", "r", "rstats", "geo", "r-package"],
-  "fileSize": "3983.056KB",
+  "fileSize": "3994.728KB",
   "releaseNotes": "https://github.com/ropensci/parzer/blob/main/NEWS.md",
   "readme": "https://github.com/ropensci/parzer/blob/main/README.md",
   "contIntegration": "https://github.com/ropensci/parzer/actions/",
