@@ -103,10 +103,12 @@ See the Format examples section for many examples.
    \code{"40.25"} \tab \code{"DD.MM"} \tab 40.41667 \tab a dot before \code{M} is a plain dot \cr
    \code{"45.5"} \tab \code{"DD.d"} \tab 45.5 \tab decimal degrees \cr
    \code{"-4530"} \tab \code{"DDMM"} \tab -45.5 \tab minus sign \cr
+   \code{"- 4530"} \tab \code{"DDMM"} \tab -45.5 \tab spaces may follow the sign \cr
    \code{"\\u22124530"} \tab \code{"DDMM"} \tab -45.5 \tab Unicode minus sign \cr
    \code{"-45S"} \tab \code{"DDH"} \tab -45 \tab sign and letter agree \cr
    \code{"+45S"} \tab \code{"DDH"} \tab -45 \tab the letter gives the sign \cr
    \code{"-45N"} \tab \code{"DDH"} \tab \code{NA} \tab sign and letter disagree \cr
+   \code{"- 45N"} \tab \code{"DDH"} \tab \code{NA} \tab sign and letter disagree, spaces or not \cr
    \code{"45E"} \tab \code{"DDH"} \tab \code{NA} \tab \code{E} is not a latitude letter \cr
    \code{"4530"} \tab \code{c("DDMM", "DD MM")} \tab 45.5 \tab the first pattern matches \cr
    \code{"45 30"} \tab \code{c("DDMM", "DD MM")} \tab 45.5 \tab the second pattern matches \cr
@@ -117,6 +119,24 @@ See the Format examples section for many examples.
    \code{"4575"} \tab \code{"DDMM"} \tab \code{NA} \tab 75 minutes \cr
    \code{"9000S"} \tab \code{"DDMMH"} \tab -90 \tab lowest latitude \cr
    \code{"9130"} \tab \code{"DDMM"} \tab \code{NA} \tab latitude above 90 \cr
+}
+}
+
+\section{Minus sign}{
+
+With or without \code{format}, a minus sign makes the value negative when it
+comes before the first digit. It can be \code{-}, a Unicode minus (U+2212), an
+en dash or an em dash. It may be separated from the digits: without
+\code{format}, by a space, a tab, a bracket or a hemisphere letter, so \code{"-45"},
+\code{"- 45"}, \code{"(- 45.5)"} and \code{"S - 45"} all give a negative value. With
+\code{format}, only spaces and tabs may follow the sign: \code{"- 45.5"} is read
+with \code{"DD.d"}.
+\itemize{
+\item A dash after a digit is a separator, not a sign: \code{"45-30"} and
+\code{"45 - 30"} are 45 degrees 30 minutes, and \code{"-45-30"} is -45.5.
+\item A minus sign and the letters \code{N} or \code{E} contradict each other:
+\code{"N - 45"} and \code{"-45N"} give \code{NA} and a warning. With \code{S} or \code{W} the
+minus sign is redundant: \code{"S - 45"} gives -45.
 }
 }
 
@@ -145,6 +165,10 @@ never a decimal mark.
 
 \examples{
 parse_lat("")
+
+# a minus sign may be separated from the digits (see the Minus sign section)
+parse_lat(c("- 45.5", "(- 45.5)", "S - 45"))
+parse_lat("N - 45") # NA and a warning: sign and letter disagree
 
 # with format: say how the values are written (see the Format section)
 parse_lat("512839N", format = "DDMMSSH") # ICAO => 51.4775

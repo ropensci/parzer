@@ -87,10 +87,12 @@
 #' | `"40.25"` | `"DD.MM"` | 40.41667 | a dot before `M` is a plain dot |
 #' | `"45.5"` | `"DD.d"` | 45.5 | decimal degrees |
 #' | `"-4530"` | `"DDMM"` | -45.5 | minus sign |
+#' | `"- 4530"` | `"DDMM"` | -45.5 | spaces may follow the sign |
 #' | `"\u22124530"` | `"DDMM"` | -45.5 | Unicode minus sign |
 #' | `"-45S"` | `"DDH"` | -45 | sign and letter agree |
 #' | `"+45S"` | `"DDH"` | -45 | the letter gives the sign |
 #' | `"-45N"` | `"DDH"` | `NA` | sign and letter disagree |
+#' | `"- 45N"` | `"DDH"` | `NA` | sign and letter disagree, spaces or not |
 #' | `"45E"` | `"DDH"` | `NA` | `E` is not a latitude letter |
 #' | `"4530"` | `c("DDMM", "DD MM")` | 45.5 | the first pattern matches |
 #' | `"45 30"` | `c("DDMM", "DD MM")` | 45.5 | the second pattern matches |
@@ -101,6 +103,21 @@
 #' | `"4575"` | `"DDMM"` | `NA` | 75 minutes |
 #' | `"9000S"` | `"DDMMH"` | -90 | lowest latitude |
 #' | `"9130"` | `"DDMM"` | `NA` | latitude above 90 |
+#'
+#' @section Minus sign:
+#' With or without `format`, a minus sign makes the value negative when it
+#' comes before the first digit. It can be `-`, a Unicode minus (U+2212), an
+#' en dash or an em dash. It may be separated from the digits: without
+#' `format`, by a space, a tab, a bracket or a hemisphere letter, so `"-45"`,
+#' `"- 45"`, `"(- 45.5)"` and `"S - 45"` all give a negative value. With
+#' `format`, only spaces and tabs may follow the sign: `"- 45.5"` is read
+#' with `"DD.d"`.
+#'
+#' - A dash after a digit is a separator, not a sign: `"45-30"` and
+#'   `"45 - 30"` are 45 degrees 30 minutes, and `"-45-30"` is -45.5.
+#' - A minus sign and the letters `N` or `E` contradict each other:
+#'   `"N - 45"` and `"-45N"` give `NA` and a warning. With `S` or `W` the
+#'   minus sign is redundant: `"S - 45"` gives -45.
 #'
 #' @section Errors:
 #' Throws warnings on parsing errors, and returns `NA` in each case
@@ -125,6 +142,10 @@
 # examples without format are mirrored in tests/testthat/test-doc-examples.R
 #' @examples
 #' parse_lat("")
+#'
+#' # a minus sign may be separated from the digits (see the Minus sign section)
+#' parse_lat(c("- 45.5", "(- 45.5)", "S - 45"))
+#' parse_lat("N - 45") # NA and a warning: sign and letter disagree
 #'
 #' # with format: say how the values are written (see the Format section)
 # these examples are mirrored in the table of tests/testthat/test-format.R

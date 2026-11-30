@@ -241,3 +241,14 @@ test_that("parse_lon_lat checks lon_format and lat_format", {
     "without NA"
   )
 })
+
+test_that("parse_lon_lat reads a minus sign separated from the digits", {
+  expect_equal(
+    parse_lon_lat(lon = c("- 120", "W - 120"), lat = c("- 45", "S - 45")),
+    data.frame(lon = c(-120, -120), lat = c(-45, -45))
+  )
+  res <- collect_warnings(parse_lon_lat(lon = "E - 120", lat = "N - 45"))
+  expect_length(res[["warnings"]], 2L)
+  expect_match(res[["warnings"]], "disagree")
+  expect_equal(res[["value"]], data.frame(lon = NA_real_, lat = NA_real_))
+})

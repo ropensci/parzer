@@ -551,3 +551,18 @@ test_that("format: other failures keep the working half", {
     expect_no_match(res[["warnings"]], "try order", fixed = TRUE)
   }
 })
+
+test_that("parse_llstr reads a minus sign separated from the digits", {
+  expect_equal(
+    parse_llstr(c("- 45.5, - 74.5", "(- 45.5), (- 74.5)", "- 45 30, - 74 30")),
+    data.frame(lat = rep(-45.5, times = 3), lon = rep(-74.5, times = 3))
+  )
+  expect_equal(
+    parse_llstr("S - 45, W - 74"),
+    data.frame(lat = -45, lon = -74)
+  )
+  res <- collect_warnings(parse_llstr("N - 45, E - 74"))
+  expect_length(res[["warnings"]], 2L)
+  expect_match(res[["warnings"]], "disagree")
+  expect_equal(res[["value"]], data.frame(lat = NA_real_, lon = NA_real_))
+})

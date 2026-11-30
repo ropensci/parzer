@@ -42,10 +42,12 @@ The rules for \code{format} are in the Format section below.\tabular{llll}{
    \code{"074:30:56"} \tab \code{"DDD:MM:SS"} \tab 74.51556 \tab  \cr
    \code{"120.5"} \tab \code{"DDD.d"} \tab 120.5 \tab decimal degrees \cr
    \code{"-0743056"} \tab \code{"DDDMMSS"} \tab -74.51556 \tab minus sign \cr
+   \code{"- 0743056"} \tab \code{"DDDMMSS"} \tab -74.51556 \tab spaces may follow the sign \cr
    \code{"\\u22120743056"} \tab \code{"DDDMMSS"} \tab -74.51556 \tab Unicode minus sign \cr
    \code{"-074W"} \tab \code{"DDDH"} \tab -74 \tab sign and letter agree \cr
    \code{"+074W"} \tab \code{"DDDH"} \tab -74 \tab the letter gives the sign \cr
    \code{"-074E"} \tab \code{"DDDH"} \tab \code{NA} \tab sign and letter disagree \cr
+   \code{"- 074E"} \tab \code{"DDDH"} \tab \code{NA} \tab sign and letter disagree, spaces or not \cr
    \code{"074N"} \tab \code{"DDDH"} \tab \code{NA} \tab \code{N} is not a longitude letter \cr
    \code{"0743056W"} \tab \code{c("DDDMMSSH", "DDD MM SSH")} \tab -74.51556 \tab the first pattern matches \cr
    \code{"074 30 56W"} \tab \code{c("DDDMMSSH", "DDD MM SSH")} \tab -74.51556 \tab the second pattern matches \cr
@@ -145,8 +147,30 @@ Give such values as text: \code{parse_lon("0002741", format = "DDDMMSS")}.
 See the Format examples section for many examples.
 }
 
+\section{Minus sign}{
+
+With or without \code{format}, a minus sign makes the value negative when it
+comes before the first digit. It can be \code{-}, a Unicode minus (U+2212), an
+en dash or an em dash. It may be separated from the digits: without
+\code{format}, by a space, a tab, a bracket or a hemisphere letter, so \code{"-45"},
+\code{"- 45"}, \code{"(- 45.5)"} and \code{"S - 45"} all give a negative value. With
+\code{format}, only spaces and tabs may follow the sign: \code{"- 45.5"} is read
+with \code{"DD.d"}.
+\itemize{
+\item A dash after a digit is a separator, not a sign: \code{"45-30"} and
+\code{"45 - 30"} are 45 degrees 30 minutes, and \code{"-45-30"} is -45.5.
+\item A minus sign and the letters \code{N} or \code{E} contradict each other:
+\code{"N - 45"} and \code{"-45N"} give \code{NA} and a warning. With \code{S} or \code{W} the
+minus sign is redundant: \code{"S - 45"} gives -45.
+}
+}
+
 \examples{
 parse_lon("")
+
+# a minus sign may be separated from the digits (see the Minus sign section)
+parse_lon(c("- 120.5", "(- 120.5)", "W - 120"))
+parse_lon("E - 120") # NA and a warning: sign and letter disagree
 
 # with format: say how the values are written (see the Format section)
 parse_lon("0002741W", format = "DDDMMSSH") # ICAO => -0.46139

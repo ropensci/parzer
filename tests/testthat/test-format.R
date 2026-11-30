@@ -37,9 +37,11 @@ format_cases <- list(
   fc("45.5", "DD.d", "lat", 45.5),
   fc("-4530", "DDMM", "lat", -45.5),
   fc("−4530", "DDMM", "lat", -45.5),
+  fc("- 4530", "DDMM", "lat", -45.5),
   fc("-45S", "DDH", "lat", -45),
   fc("+45S", "DDH", "lat", -45),
   fc("-45N", "DDH", "lat", NA_real_, disagree),
+  fc("- 45N", "DDH", "lat", NA_real_, disagree),
   fc("45E", "DDH", "lat", NA_real_, "direction letter must be N or S"),
   fc("4530", c("DDMM", "DD MM"), "lat", 45.5),
   fc("45 30", c("DDMM", "DD MM"), "lat", 45.5),
@@ -68,9 +70,11 @@ format_cases <- list(
   fc("120.5", "DDD.d", "lon", 120.5),
   fc("-0743056", "DDDMMSS", "lon", -(74 + 30 / 60 + 56 / 3600)),
   fc("−0743056", "DDDMMSS", "lon", -(74 + 30 / 60 + 56 / 3600)),
+  fc("- 0743056", "DDDMMSS", "lon", -(74 + 30 / 60 + 56 / 3600)),
   fc("-074W", "DDDH", "lon", -74),
   fc("+074W", "DDDH", "lon", -74),
   fc("-074E", "DDDH", "lon", NA_real_, disagree),
+  fc("- 074E", "DDDH", "lon", NA_real_, disagree),
   fc("074N", "DDDH", "lon", NA_real_, "direction letter must be E or W"),
   fc(
     "0743056W",
@@ -427,12 +431,57 @@ test_that("format: spaces between the sign and the digits, as with format = NULL
   # spaces are only allowed after a sign, not elsewhere in a digit block
   expect_warning(parse_lat("N 45", format = "HDD"), "does not match format")
   expect_warning(parse_lat("4 5", format = "DD"), "does not match format")
+  # en dash and em dash, several spaces, a tab between sign and digits
+  expect_equal(
+    parse_lat(c("– 45.5", "—  45.5", "-\t45.5", "- 45.5 "), format = "DD.d"),
+    rep(-45.5, times = 4)
+  )
+  # a sign is still one sign, and spaces still need a sign before them
+  expect_warning(
+    res <- parse_lat(c("-- 45.5", "- +45.5", "+ -45.5"), format = "DD.d"),
+    "NA for 3 value"
+  )
+  expect_identical(res, rep(NA_real_, times = 3))
+  # NA and "" stay NA without a warning, next to a value with a spaced sign
+  expect_no_warning(res <- parse_lat(c("- 45", NA, ""), format = "DD"))
+  expect_equal(res, c(-45, NA, NA))
+  # several formats: each value is read with the first one that matches
+  expect_equal(
+    parse_lat(
+      c("- 45 30 15", "-45 30 15", "S 45 30 15"),
+      format = c("DD MM SS", "H DD MM SS")
+    ),
+    rep(-(45 + 30 / 60 + 15 / 3600), times = 3)
+  )
+  # parse_lon_lat() passes both formats on
+  expect_equal(
+    parse_lon_lat(
+      lon = c("- 120", "W - 120"),
+      lat = c("- 45", "S - 45"),
+      lon_format = c("DDD", "H DDD"),
+      lat_format = c("DD", "H DD")
+    ),
+    data.frame(lon = c(-120, -120), lat = c(-45, -45))
+  )
   # same results with format = NULL
   expect_equal(parse_lat(c("- 45.5", "S - 45")), c(-45.5, -45))
   # both coordinates of parse_llstr()
   res <- parse_llstr("- 45 - 120", format = "DD DDD")
   expect_equal(res$lat, -45)
   expect_equal(res$lon, -120)
+  # with letters: each coordinate has its own sign and letter rules
+  expect_equal(
+    parse_llstr(
+      c("S - 45 W - 120", "S 45 W 120", "- 45 - 120"),
+      format = c("H DD H DDD", "DD DDD")
+    ),
+    data.frame(lat = c(-45, -45, -45), lon = c(-120, -120, -120))
+  )
+  expect_warning(
+    res <- parse_llstr("N - 45 E - 120", format = "H DD H DDD"),
+    "minus sign and direction letter disagree"
+  )
+  expect_equal(res, data.frame(lat = NA_real_, lon = NA_real_))
 })
 
 test_that("format: H only accepts the letters of its own pair", {
