@@ -193,9 +193,13 @@ double nums_to_decimal(const std::vector<double>& nums, const std::string& orig,
   return ret * dir_val;
 }
 
-// same as the regex "^-.+"; "." does not match a line break
+// True when a minus sign sits before the first digit, e.g. "-45", "- 45",
+// "N - 45", or "\t- 45" (scrubbed to "'- 45").
 bool is_negative(const std::string& s) {
-  return s.size() >= 2 && s[0] == '-' && s[1] != '\n' && s[1] != '\r';
+  const std::size_t first_digit = s.find_first_of("0123456789");
+  if (first_digit == std::string::npos) return false;
+  const std::size_t minus_pos = s.find('-');
+  return minus_pos != std::string::npos && minus_pos < first_digit;
 }
 
 double convert_lat(std::string& str) {
@@ -214,10 +218,9 @@ double convert_lat(std::string& str) {
     Rcpp::warning("invalid cardinal direction, got: " + str);
   } else {
     const std::string letter = extract_nsew(str, "ns");
-    const bool leading_minus = is_negative(str);
+    // a minus sign before the first digit, e.g. "-45", "N -45" or "N - 45"
+    const bool minus = is_negative(str);
     std::vector<double> nums = extract_floats_from_string(str);
-    // "N -45": the minus sign sits after the letter, so it is in the first slot
-    const bool minus = leading_minus || (!nums.empty() && std::signbit(nums[0]));
     const double dir_val = direction(letter, minus, orig);
     ret = Rcpp::NumericVector::is_na(dir_val) ? NA_REAL : nums_to_decimal(nums, orig, dir_val);
 
@@ -251,10 +254,9 @@ double convert_lon(std::string& str) {
     Rcpp::warning("invalid cardinal direction, got: " + str);
   } else {
     const std::string letter = extract_nsew(str, "ew");
-    const bool leading_minus = is_negative(str);
+    // a minus sign before the first digit, e.g. "-45", "N -45" or "N - 45"
+    const bool minus = is_negative(str);
     std::vector<double> nums = extract_floats_from_string(str);
-    // "N -45": the minus sign sits after the letter, so it is in the first slot
-    const bool minus = leading_minus || (!nums.empty() && std::signbit(nums[0]));
     const double dir_val = direction(letter, minus, orig);
     ret = Rcpp::NumericVector::is_na(dir_val) ? NA_REAL : nums_to_decimal(nums, orig, dir_val);
 

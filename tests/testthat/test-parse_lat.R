@@ -282,6 +282,15 @@ test_that("parse_lat: a minus sign that disagrees with the letter gives NA", {
   # no letter: the minus sign is the sign, wherever a symbol sits before it
   expect_equal(parse_lat("-45"), -45)
   expect_equal(parse_lat("° -45"), -45)
+  expect_equal(parse_lat("° - 45"), -45)
+  expect_equal(parse_lat("\t- 45.5"), -45.5)
+  expect_equal(parse_lat("\u00a0- 45.5"), -45.5)
+  expect_equal(parse_lat("(- 45.5)"), -45.5)
+  expect_warning(res <- parse_lat("N - 45"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_warning(res <- parse_lat("N \u2212 45"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_equal(parse_lat("S - 45"), -45)
   expect_equal(parse_lat("45"), 45)
   expect_equal(parse_lat("N 45"), 45)
   expect_equal(parse_lat("-0"), 0)
@@ -295,5 +304,41 @@ test_that("parse_lat: d and g degree marks are accepted in either case", {
   expect_equal(scrub("40D 25G"), "40' 25'")
   # the C++ parser itself no longer accepts a d: scrub() must remove it first
   expect_warning(res <- pz_parse_lat("40d 25"), "invalid direction letter")
+  expect_identical(res, NA_real_)
+})
+
+test_that("parse_lat: a minus sign separated from the digits", {
+  # en dash and em dash, several spaces, a newline: all are minus signs
+  expect_equal(
+    parse_lat(c("– 45", "—  45", "-  45", "\n- 45", "- -45", "(-45)")),
+    rep(-45, times = 6)
+  )
+  # a vector mixes spaced signs, letters, NA and plain values
+  expect_warning(
+    res <- parse_lat(c("- 45", "N - 45", NA, "45", "S - 45", "N 45")),
+    "disagree"
+  )
+  expect_equal(res, c(-45, NA, NA, 45, -45, 45))
+  # same with a number, and with degrees, minutes and seconds
+  expect_equal(parse_lat(-45.5), -45.5)
+  expect_equal(parse_lat("- 45 30 15"), -(45 + 30 / 60 + 15 / 3600))
+  expect_equal(parse_lat("- 0"), 0)
+  # the letter can come after the digits
+  expect_warning(res <- parse_lat("- 45 N"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_equal(parse_lat("- 45 S"), -45)
+  expect_warning(res <- parse_lat("N- 45"), "disagree")
+  expect_identical(res, NA_real_)
+  # a dash after a digit is a separator, not a sign
+  expect_equal(
+    parse_lat(c("45 - 30", "45-30", "45 - 30 - 15")),
+    c(45.5, 45.5, 45 + 30 / 60 + 15 / 3600)
+  )
+  expect_equal(parse_lat(c("-45-30", "- 45 - 30")), c(-45.5, -45.5))
+  # two minus signs glued to the number are not a number
+  expect_warning(res <- parse_lat("--45"), "invalid number")
+  expect_identical(res, NA_real_)
+  # a lone minus sign has no digits
+  expect_warning(res <- parse_lat("-"), "no digits")
   expect_identical(res, NA_real_)
 })

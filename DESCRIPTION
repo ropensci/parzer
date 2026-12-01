@@ -10,7 +10,7 @@ Description: Parse messy geographic coordinates from various character formats
     written by Jeffrey D. Bogan, but then completely re-written. A 'format'
     argument reads packed digits, such as coordinates from the International
     Civil Aviation Organization ('ICAO') or from GPS receivers ('NMEA').
-Version: 0.6.0
+Version: 0.6.1
 Authors@R: c(
     person("Scott", "Chamberlain", role = "aut",
         email = "sckott@protonmail.com",
@@ -23,6 +23,8 @@ Authors@R: c(
     person("Maëlle", "Salmon", role = "ctb",
         comment = c(ORCID = "0000-0002-2815-0399")),
     person("Hiroaki", "Yutani", role = "ctb"),
+    person("Chen-Yang", "Su", role = "ctb",
+    comment = c(ORCID = "0000-0001-6071-4660")),
     person("Jeffrey", "Bogan", role = "ctb",
         comment = "C++ code originally from Jeffrey Bogan,
         but completely re-written"),

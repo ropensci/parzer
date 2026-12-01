@@ -104,8 +104,9 @@ compile_format <- function(format, label = paste0("\"", format, "\"")) {
       digits <- paste0("([0-9]{", nchar(tok), "})")
       if (first[[i]] == "D") {
         # the signs that format = NULL reads (see scrub()): + - and the
-        # Unicode minus, en dash and em dash
-        pieces[[i]] <- paste0("([-+\u2212\u2013\u2014]?)", digits)
+        # Unicode minus, en dash and em dash, with optional spaces after
+        # the sign, as with format = NULL: "- 45"
+        pieces[[i]] <- paste0("((?:[-+\u2212\u2013\u2014]\\s*)?)", digits)
         groups <- c(groups, "sign", "D")
       } else {
         pieces[[i]] <- digits
@@ -247,7 +248,7 @@ fields_to_degrees <- function(fields, dec_unit, what) {
   deg <- unit_value("D")
   min <- unit_value("M")
   sec <- unit_value("S")
-  minus <- !is.element(el = fields[, "sign"], set = c("", "+"))
+  minus <- !is.element(el = trimws(fields[, "sign"]), set = c("", "+"))
   pair <- if (identical(what, "lat")) c("N", "S") else c("E", "W")
 
   why <- rep(NA_character_, times = nrow(fields))

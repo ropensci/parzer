@@ -4,6 +4,7 @@
 #' @param lon (numeric/integer/character) one or more longitude values.
 #' @inheritParams parse_lat
 #' @inheritSection parse_lat Format
+#' @inheritSection parse_lat Minus sign
 #' @return numeric vector
 #' @section Format examples:
 #' The rules for `format` are in the Format section below.
@@ -27,10 +28,12 @@
 #' | `"074:30:56"` | `"DDD:MM:SS"` | 74.51556 | |
 #' | `"120.5"` | `"DDD.d"` | 120.5 | decimal degrees |
 #' | `"-0743056"` | `"DDDMMSS"` | -74.51556 | minus sign |
+#' | `"- 0743056"` | `"DDDMMSS"` | -74.51556 | spaces may follow the sign |
 #' | `"\u22120743056"` | `"DDDMMSS"` | -74.51556 | Unicode minus sign |
 #' | `"-074W"` | `"DDDH"` | -74 | sign and letter agree |
 #' | `"+074W"` | `"DDDH"` | -74 | the letter gives the sign |
 #' | `"-074E"` | `"DDDH"` | `NA` | sign and letter disagree |
+#' | `"- 074E"` | `"DDDH"` | `NA` | sign and letter disagree, spaces or not |
 #' | `"074N"` | `"DDDH"` | `NA` | `N` is not a longitude letter |
 #' | `"0743056W"` | `c("DDDMMSSH", "DDD MM SSH")` | -74.51556 | the first pattern matches |
 #' | `"074 30 56W"` | `c("DDDMMSSH", "DDD MM SSH")` | -74.51556 | the second pattern matches |
@@ -67,6 +70,10 @@
 # examples without format are mirrored in tests/testthat/test-doc-examples.R
 #' @examples
 #' parse_lon("")
+#'
+#' # a minus sign may be separated from the digits (see the Minus sign section)
+#' parse_lon(c("- 120.5", "(- 120.5)", "W - 120"))
+#' parse_lon("E - 120") # NA and a warning: sign and letter disagree
 #'
 #' # with format: say how the values are written (see the Format section)
 # these examples are mirrored in the table of tests/testthat/test-format.R

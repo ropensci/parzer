@@ -53,7 +53,7 @@
 #' - degrees, minutes and seconds with any symbols or a dash between them:
 #'   `"45°30'15\", -74°30'15\""`, `"45:30:15N, 74:30:15W"`, `"45-30-15, 74-30-15"`
 #' - a Unicode minus sign or a dash (U+2212, `–`) in front of a number is read as a
-#'   minus sign
+#'   minus sign. Spaces may follow it: `"- 45.5, - 74.5"`
 #'
 #' @section Order:
 #' With `order = "auto"` (the default), the direction letters N, S, E and W

@@ -227,3 +227,32 @@ test_that("parse_parts and parse_hemisphere give NA when sign and letter disagre
   expect_equal(res, "S")
   expect_equal(parse_parts_lat("S -45.5"), parse_parts_lat("-45.5"))
 })
+
+test_that("parse_parts and parse_hemisphere read a minus sign separated from the digits", {
+  expect_equal(parse_parts_lat("- 45.5"), parse_parts_lat("-45.5"))
+  expect_equal(parse_parts_lat("(- 45 30 15)"), parse_parts_lat("-45 30 15"))
+  expect_equal(parse_parts_lat("S - 45 30"), parse_parts_lat("-45 30"))
+  expect_equal(parse_parts_lon("\t- 120.5"), parse_parts_lon("-120.5"))
+  expect_equal(parse_parts_lon("W - 120"), parse_parts_lon("-120"))
+  expect_equal(parse_parts_lat("– 45.5"), parse_parts_lat("-45.5"))
+  expect_warning(res <- parse_parts_lat("N - 45.5"), "disagree")
+  expect_equal(
+    res,
+    data.frame(deg = NA_integer_, min = NA_integer_, sec = NA_real_)
+  )
+  expect_warning(res <- parse_parts_lon("E - 120"), "disagree")
+  expect_equal(res[["deg"]], NA_integer_)
+  expect_equal(pz_degree(lat = "- 45.5"), -45L)
+  expect_equal(pz_minute(lat = "- 45.5"), 30L)
+  expect_equal(
+    parse_hemisphere(
+      lon = c("- 120", "W - 120", "120"),
+      lat = c("- 45", "S - 45", "45")
+    ),
+    c("SW", "SW", "NE")
+  )
+  res <- collect_warnings(parse_hemisphere(lon = "E - 120", lat = "N - 45"))
+  expect_length(res[["warnings"]], 2L)
+  expect_match(res[["warnings"]], "disagree")
+  expect_identical(res[["value"]], "")
+})

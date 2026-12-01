@@ -32,6 +32,15 @@ doc_cases <- list(
   ),
   list(expr = quote(parse_lat("45")), expected = 45),
   list(expr = quote(parse_lat("-45")), expected = -45),
+  list(
+    expr = quote(parse_lat(c("- 45.5", "(- 45.5)", "S - 45"))),
+    expected = c(-45.5, -45.5, -45)
+  ),
+  list(
+    expr = quote(parse_lat("N - 45")),
+    expected = NA_real_,
+    warnings = "minus sign and direction letter disagree"
+  ),
   list(expr = quote(parse_lat("-45.2323")), expected = -45.2323),
   list(
     expr = quote(parse_lat("-45.23232e24")),
@@ -89,6 +98,15 @@ doc_cases <- list(
   ),
   list(expr = quote(parse_lon("45")), expected = 45),
   list(expr = quote(parse_lon("-45")), expected = -45),
+  list(
+    expr = quote(parse_lon(c("- 120.5", "(- 120.5)", "W - 120"))),
+    expected = c(-120.5, -120.5, -120)
+  ),
+  list(
+    expr = quote(parse_lon("E - 120")),
+    expected = NA_real_,
+    warnings = "minus sign and direction letter disagree"
+  ),
   list(expr = quote(parse_lon("-45.2323")), expected = -45.2323),
   list(expr = quote(parse_lon("334")), expected = 334),
   list(

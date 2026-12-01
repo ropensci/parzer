@@ -256,7 +256,14 @@ test_that("parse_lon: a minus sign that disagrees with the letter gives NA", {
   expect_identical(res, NA_real_)
   expect_warning(res <- parse_lon("E-120"), "disagree")
   expect_identical(res, NA_real_)
+  expect_warning(res <- parse_lon("E - 120"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_warning(res <- parse_lon("E \u2212 120"), "disagree")
+  expect_identical(res, NA_real_)
   expect_equal(parse_lon("W -120"), -120)
+  expect_equal(parse_lon("W - 120"), -120)
+  expect_equal(parse_lon("\t- 120.5"), -120.5)
+  expect_equal(parse_lon("(- 120.5)"), -120.5)
   expect_equal(parse_lon("-120W"), -120)
   expect_equal(parse_lon("W-120-30"), -120.5)
   expect_equal(parse_lon("-120"), -120)
@@ -270,5 +277,37 @@ test_that("parse_lon: d and g degree marks are accepted in either case", {
   expect_equal(parse_lon("74D 38' 28\" W"), -(74 + 38 / 60 + 28 / 3600))
   expect_equal(parse_lon("74G 38' 28\" W"), -(74 + 38 / 60 + 28 / 3600))
   expect_warning(res <- pz_parse_lon("74d 38"), "invalid direction letter")
+  expect_identical(res, NA_real_)
+})
+
+test_that("parse_lon: a minus sign separated from the digits", {
+  expect_equal(
+    parse_lon(c("– 120", "—  120", "-  120", "\n- 120", "- -120", "(-120)")),
+    rep(-120, times = 6)
+  )
+  expect_warning(
+    res <- parse_lon(c("- 120", "E - 120", NA, "120", "W - 120", "E 120")),
+    "disagree"
+  )
+  expect_equal(res, c(-120, NA, NA, 120, -120, 120))
+  expect_equal(parse_lon(-120.5), -120.5)
+  expect_equal(parse_lon("- 120 30 15"), -(120 + 30 / 60 + 15 / 3600))
+  expect_equal(parse_lon("- 0"), 0)
+  expect_warning(res <- parse_lon("- 120 E"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_equal(parse_lon("- 120 W"), -120)
+  expect_warning(res <- parse_lon("E- 120"), "disagree")
+  expect_identical(res, NA_real_)
+  expect_equal(
+    parse_lon(c("120 - 30", "120-30", "120 - 30 - 15")),
+    c(120.5, 120.5, 120 + 30 / 60 + 15 / 3600)
+  )
+  expect_equal(parse_lon(c("-120-30", "- 120 - 30")), c(-120.5, -120.5))
+  expect_warning(res <- parse_lon("--120"), "invalid number")
+  expect_identical(res, NA_real_)
+  expect_warning(res <- parse_lon("-"), "no digits")
+  expect_identical(res, NA_real_)
+  # the range check still applies to a spaced sign
+  expect_warning(res <- parse_lon("- 181"), "not within -180/360 range")
   expect_identical(res, NA_real_)
 })
