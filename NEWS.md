@@ -1,3 +1,10 @@
+parzer 0.6.2
+============
+
+### BUG FIX
+
+* A direction letter E between digits is no longer mistaken for the "e" of a number in scientific notation. Before, "74E54" gave `NA` with a warning "invalid characters", while "74W54" worked: `parse_lon("74E54")` now gives 74.9, like -74.9 for "74W54". The same holds in `parse_llstr()`, `parse_lon_lat()` and `parse_parts_lon()`. "74E5423" still gives `NA`, because packed digits need the `format` argument, but the warning now says so, as it does for "74W5423": `parse_lon("74E5423", format = "DDHMMSS")` gives 74.90639. An "e" is now always read as East, so "45e2" gives 45.0333 (45 degrees, 2 minutes East) and is no longer `NA`. "-45.23232e24" and "1.5e2" still give `NA`, with a different warning.
+
 parzer 0.6.1
 ============
 
