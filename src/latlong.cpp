@@ -150,18 +150,6 @@ bool has_non_direction_letters(std::string& s, const std::string& reggex) {
   return z;
 }
 
-// useful to NA on "-45.23232e24"
-// same as the regex "[0-9]+e[0-9]+$": digits, "e", digits at the end
-bool has_e_with_trailing_numbers(const std::string& s) {
-  std::size_t i = s.find_last_not_of("0123456789");
-  if (i != std::string::npos && i > 0 && i + 1 < s.size() &&
-      s[i] == 'e' && is_digit(s[i - 1])) {
-    Rcpp::warning("invalid characters, got: " + s);
-    return true;
-  }
-  return false;
-}
-
 // Combine degree/minute/second slots into signed decimal degrees, NA on
 // invalid input. `orig` is the input before extract_floats_from_string
 // altered it, so warnings show what the user typed.
@@ -245,8 +233,7 @@ double convert_lon(std::string& str) {
   if (
       str.size() == 0 ||
         !any_digits(str) ||
-        has_non_direction_letters(str, "abcdfghijklmnopqrstuvxyz")  ||
-        has_e_with_trailing_numbers(str)
+        has_non_direction_letters(str, "abcdfghijklmnopqrstuvxyz")
   ) {
     ret = NA_REAL;
   } else if (count_direction_matches(str, "ew") > 1) {

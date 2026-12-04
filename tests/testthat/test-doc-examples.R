@@ -112,12 +112,12 @@ doc_cases <- list(
   list(
     expr = quote(parse_lon("-45.23232e24")),
     expected = NA_real_,
-    warnings = "invalid characters"
+    warnings = "minus sign and direction letter disagree"
   ),
   list(
     expr = quote(parse_lon("-45.23232e2")),
     expected = NA_real_,
-    warnings = "invalid characters"
+    warnings = "minus sign and direction letter disagree"
   ),
   list(expr = quote(parse_lon("-45.23232")), expected = -45.23232),
   list(expr = quote(parse_lon(1:10)), expected = as.numeric(1:10)),
