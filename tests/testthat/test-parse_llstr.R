@@ -466,7 +466,29 @@ test_that("every E is the direction letter E, even between two digits", {
     res[["value"]],
     data.frame(lat = c(4, 45, 45), lon = c(NA, 74, 74))
   )
-  expect_identical(res[["warnings"]], "invalid characters, got: 1.5e2")
+  expect_identical(
+    res[["warnings"]],
+    "only the last of degrees, minutes, seconds can be decimal, got: 1.5e2"
+  )
+})
+
+test_that("parse_llstr: E between digits is the direction letter, like W", {
+  expect_no_warning(
+    res <- parse_llstr(c("10, 74W54", "10, 74E54", "74E54, 10"))
+  )
+  expect_equal(res, data.frame(lat = c(10, 10, 10), lon = c(-74.9, 74.9, 74.9)))
+  expect_no_warning(res <- parse_llstr("10, 74E30'45\""))
+  expect_equal(res, data.frame(lat = 10, lon = 74.5125))
+  # packed digits need format, as with W, and the warning says so
+  res <- collect_warnings(parse_llstr("10, 74E5423"))
+  expect_equal(res[["value"]], data.frame(lat = 10, lon = NA_real_))
+  expect_match(res[["warnings"]], "not within 0/60 range, got: 74e5423")
+  expect_match(res[["warnings"]], "try the format argument")
+  expect_no_match(res[["warnings"]], "invalid characters")
+  expect_no_warning(
+    res <- parse_llstr("10 74E5423", format = "DD DDHMMSS")
+  )
+  expect_equal(res, data.frame(lat = 10, lon = 74 + 54 / 60 + 23 / 3600))
 })
 
 test_that("the swap hint needs a latitude out of range", {
