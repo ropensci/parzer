@@ -5,6 +5,10 @@ parzer 0.6.2.9000
 
 * `parse_llstr()` reads strings that have several spaces and exactly two direction letters, both in front of their numbers or both behind them: "N 4.9196 E 101.347", "N 45 30 E 74 30" and "45 30 N 74 30 W". Before, they gave `NA` with a warning, because only one comma, one space or one semicolon cut a string in two. The string is cut at the space next to the letters. Strings with a comma or a semicolon are cut as before, and so are strings with one space only. Unclear layouts still give `NA` with a warning: "N4.9196E101.347" (no space), "N 4.9196 101.347 E" (letters in front and behind) and "45 30 74 30" (no letters). Only rows that gave `NA` before can change.
 
+### BUG FIX
+
+* More dashes are read as a minus sign, with and without the `format` argument. Before, "\u201045" (hyphen), "\u201245" (figure dash), "\uFE6345" (small hyphen-minus), "\uFF0D45" (full-width hyphen-minus) and "\u207B45" (superscript minus) gave 45 without a warning, because the dash was ignored. They now give -45, like the Unicode minus (U+2212), the en dash and the em dash did already.
+
 parzer 0.6.2
 ============
 

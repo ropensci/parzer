@@ -35,6 +35,13 @@ edge_cases <- list(
   c("\u2014", "-"),
   c("\u221245.5", "-45.5"),
   c("40\u221225\u20136\u2014", "40-25-6-"),
+  # hyphens, small and full-width hyphen-minus, superscript minus
+  c("\u201045", "-45"),
+  c("\u201145", "-45"),
+  c("\u201245", "-45"),
+  c("\uFE6345", "-45"),
+  c("\uFF0D45", "-45"),
+  c("\u207B45", "-45"),
   # degree marks
   c("°", "'"),
   c("º", "'"),

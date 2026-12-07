@@ -59,7 +59,8 @@ gives \code{NA}.
 followed by \code{d}, \code{m} or \code{s}, must be in the value exactly as in the
 pattern.
 \item A sign can always be written right before the degrees: \code{+}, \code{-}, or a
-Unicode minus (U+2212), en dash \verb{–} or em dash \verb{—}. Spaces may follow
+Unicode minus (U+2212), en dash \verb{–}, em dash \verb{—} or another dash (see the
+Minus sign section). Spaces may follow
 the sign: \code{"- 45"}. With \code{H}, the rules are
 the same as with \code{format = NULL}: \code{"-45S"} and \code{"+45S"} give -45, but
 \code{"-45N"} gives \code{NA}, because the minus sign and the letter disagree.
@@ -126,7 +127,9 @@ See the Format examples section for many examples.
 
 With or without \code{format}, a minus sign makes the value negative when it
 comes before the first digit. It can be \code{-}, a Unicode minus (U+2212), an
-en dash or an em dash. It may be separated from the digits: without
+en dash, an em dash, a hyphen (U+2010 to U+2012), a superscript minus
+(U+207B), or a small or full-width hyphen-minus (U+FE63, U+FF0D). It may be
+separated from the digits: without
 \code{format}, by a space, a tab, a bracket or a hemisphere letter, so \code{"-45"},
 \code{"- 45"}, \code{"(- 45.5)"} and \code{"S - 45"} all give a negative value. With
 \code{format}, only spaces and tabs may follow the sign: \code{"- 45.5"} is read

@@ -103,10 +103,13 @@ compile_format <- function(format, label = paste0("\"", format, "\"")) {
     if (is.element(el = first[[i]], set = c("D", "M", "S"))) {
       digits <- paste0("([0-9]{", nchar(tok), "})")
       if (first[[i]] == "D") {
-        # the signs that format = NULL reads (see scrub()): + - and the
-        # Unicode minus, en dash and em dash, with optional spaces after
-        # the sign, as with format = NULL: "- 45"
-        pieces[[i]] <- paste0("((?:[-+\u2212\u2013\u2014]\\s*)?)", digits)
+        # the signs that format = NULL reads (see is_minus() in
+        # src/scrub.cpp): + - and the Unicode minus and dashes, with optional
+        # spaces after the sign, as with format = NULL: "- 45"
+        pieces[[i]] <- paste0(
+          "((?:[-+\u2010-\u2014\u2212\u207B\uFE63\uFF0D]\\s*)?)",
+          digits
+        )
         groups <- c(groups, "sign", "D")
       } else {
         pieces[[i]] <- digits

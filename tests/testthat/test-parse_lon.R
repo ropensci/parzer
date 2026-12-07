@@ -273,6 +273,48 @@ test_that("parse_lon/parse_lat: exponents, repeated directions and signs", {
   expect_equal(parse_lat("-40.5"), -40.5)
 })
 
+test_that("parse_lon and parse_lat: every minus-like character is a minus sign", {
+  minus <- c(
+    "\u2010",
+    "\u2011",
+    "\u2012",
+    "\u2013",
+    "\u2014",
+    "\u2212",
+    "\u207B",
+    "\uFE63",
+    "\uFF0D"
+  )
+  for (m in minus) {
+    label <- sprintf("U+%04X", utf8ToInt(m))
+    expect_no_warning(res <- parse_lon(lon = paste0(m, c("45", " 45.5"))))
+    expect_equal(res, c(-45, -45.5), label = label)
+    expect_equal(parse_lat(lat = paste0(m, "45")), -45, label = label)
+    expect_equal(
+      parse_lon(lon = paste0(m, "0743056"), format = "DDDMMSS"),
+      -(74 + 30 / 60 + 56 / 3600),
+      label = label
+    )
+    expect_equal(
+      parse_lat(lat = paste0(m, "4530"), format = "DDMM"),
+      -45.5,
+      label = label
+    )
+    expect_equal(
+      parse_llstr(str = paste0(m, "45, 74"))[["lat"]],
+      -45,
+      label = label
+    )
+    # the sign and the letter still must agree
+    expect_warning(
+      res <- parse_lon(lon = paste0(m, "45E")),
+      "minus sign and direction letter disagree",
+      label = label
+    )
+    expect_true(is.na(res), label = label)
+  }
+})
+
 test_that("parse_lon gives NA without a warning for NA input", {
   expect_no_warning(res <- parse_lon(NA_character_))
   expect_identical(res, NA_real_)
