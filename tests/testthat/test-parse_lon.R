@@ -315,6 +315,28 @@ test_that("parse_lon and parse_lat: every minus-like character is a minus sign",
   }
 })
 
+test_that("parse_lon and parse_lat: full-width ASCII is read as ASCII", {
+  # before, the full-width letter, dot and digits were ignored silently
+  expect_no_warning(
+    res <- parse_lon(lon = c("45\uFF37", "45\uFF25", "W\uFF14\uFF15"))
+  )
+  expect_equal(res, c(-45, 45, -45))
+  expect_equal(parse_lon(lon = "45\uFF0E5"), 45.5)
+  expect_equal(parse_lon(lon = "\uFF14\uFF15\uFF0E\uFF15\uFF37"), -45.5)
+  expect_equal(
+    parse_lat(lat = c("\uFF3345", "45\uFF2E", "\uFF0D45")),
+    c(-45, 45, -45)
+  )
+  expect_equal(
+    parse_llstr(
+      str = "\uFF2E\uFF14\uFF0E\uFF19\uFF11\uFF19\uFF16\uFF0C \uFF25101.347"
+    ),
+    data.frame(lat = 4.9196, lon = 101.347)
+  )
+  # other non-ASCII characters are still separators
+  expect_equal(parse_lon(lon = "45\u00BD"), 45)
+})
+
 test_that("parse_lon gives NA without a warning for NA input", {
   expect_no_warning(res <- parse_lon(NA_character_))
   expect_identical(res, NA_real_)

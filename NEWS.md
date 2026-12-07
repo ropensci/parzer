@@ -8,6 +8,7 @@ parzer 0.6.2.9000
 ### BUG FIX
 
 * More dashes are read as a minus sign, with and without the `format` argument. Before, "\u201045" (hyphen), "\u201245" (figure dash), "\uFE6345" (small hyphen-minus), "\uFF0D45" (full-width hyphen-minus) and "\u207B45" (superscript minus) gave 45 without a warning, because the dash was ignored. They now give -45, like the Unicode minus (U+2212), the en dash and the em dash did already.
+* Full-width characters (U+FF01 to U+FF5E, as in Chinese or Japanese texts) are read as the ASCII characters they stand for. Before, a full-width letter, digit or dot was ignored without a warning: "45\uFF37" (full-width W) gave 45 East, "\uFF3345" (full-width S) gave 45 North, "45\uFF0E5" gave 45 degrees 5 minutes and "4\uFF15" gave 4. Other characters that are not ASCII are still separators. The `format` argument does not read full-width digits: those values give `NA` with a warning.
 
 parzer 0.6.2
 ============

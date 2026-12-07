@@ -42,6 +42,14 @@ edge_cases <- list(
   c("\uFE6345", "-45"),
   c("\uFF0D45", "-45"),
   c("\u207B45", "-45"),
+  # full-width ASCII is read as ASCII, so "\uFF24" is a degree mark like "D"
+  c("\uFF37", "W"),
+  c("\uFF14\uFF15\uFF0E\uFF15", "45.5"),
+  c("\uFF14\uFF15\uFF24\uFF13\uFF10\uFF4E", "45'30n"),
+  c("\uFF0C", ","),
+  c("\uFF5E\uFF01", "''"),
+  # the ideographic space is not ASCII: a separator like a no-break space
+  c("N\u300040", "N'40"),
   # degree marks
   c("°", "'"),
   c("º", "'"),
