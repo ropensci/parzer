@@ -1,3 +1,10 @@
+parzer 0.6.2.9000
+================
+
+### NEW FEATURES
+
+* `parse_llstr()` reads strings that have several spaces and exactly two direction letters, both in front of their numbers or both behind them: "N 4.9196 E 101.347", "N 45 30 E 74 30" and "45 30 N 74 30 W". Before, they gave `NA` with a warning, because only one comma, one space or one semicolon cut a string in two. The string is cut at the space next to the letters. Strings with a comma or a semicolon are cut as before, and so are strings with one space only. Unclear layouts still give `NA` with a warning: "N4.9196E101.347" (no space), "N 4.9196 101.347 E" (letters in front and behind) and "45 30 74 30" (no letters). Only rows that gave `NA` before can change.
+
 parzer 0.6.2
 ============
 
