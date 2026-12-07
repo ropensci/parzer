@@ -52,11 +52,16 @@ and inside each part are fine: \code{"45.5, -74.5"}, \code{"45 30 15 S , 74 30 1
 \code{"45.5 -74.5"}, \code{"N45.5 W74.5"}, \code{"45.5N 74.5W"}. Degrees, minutes and
 seconds then need a symbol between them, not a space:
 \verb{"45°30'15\\"S 74°30'15\\"W"}, \code{"45:30:15 -74:30:15"}
+\item the space next to the direction letters, when the string has no comma and
+no semicolon and exactly two direction letters, both in front of their
+numbers or both behind: \code{"N 4.9196 E 101.347"}, \code{"N 45 30 E 74 30"},
+\code{"45 30 N 74 30 W"}. A letter that touches the next number does not
+count: \code{"N4.9196E101.347"} has no cut
 }
 
 Strings with no separator (\code{"N45.5W74.5"}), with two or more commas, or
-with two or more spaces and no comma (\code{"45 30 74 30"}) give \code{NA} with a
-warning: use \code{format} for them. A dot is never a separator: \code{"45.74"} is
+with two or more spaces and no comma and no such letters (\code{"45 30 74 30"})
+give \code{NA} with a warning: use \code{format} for them. A dot is never a separator: \code{"45.74"} is
 one number, not two coordinates.
 
 Each part accepts the formats of \code{\link[=parse_lat]{parse_lat()}} and \code{\link[=parse_lon]{parse_lon()}}:
@@ -172,6 +177,9 @@ parse_llstr("N4.9196, E101.346")
 parse_llstr("N4.9196, E101.347")
 # no comma: the only space is the separator
 parse_llstr("N4.9196 E101.347")
+# several spaces: the space next to the direction letters is the separator
+parse_llstr("N 4.9196 E 101.347")
+parse_llstr("4 51 36 S 101 34 7 W")
 # signed decimal degrees
 parse_llstr("4.9196 -101.347")
 

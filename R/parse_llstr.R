@@ -38,10 +38,15 @@
 #'   `"45.5 -74.5"`, `"N45.5 W74.5"`, `"45.5N 74.5W"`. Degrees, minutes and
 #'   seconds then need a symbol between them, not a space:
 #'   `"45°30'15\"S 74°30'15\"W"`, `"45:30:15 -74:30:15"`
+#' - the space next to the direction letters, when the string has no comma and
+#'   no semicolon and exactly two direction letters, both in front of their
+#'   numbers or both behind: `"N 4.9196 E 101.347"`, `"N 45 30 E 74 30"`,
+#'   `"45 30 N 74 30 W"`. A letter that touches the next number does not
+#'   count: `"N4.9196E101.347"` has no cut
 #'
 #' Strings with no separator (`"N45.5W74.5"`), with two or more commas, or
-#' with two or more spaces and no comma (`"45 30 74 30"`) give `NA` with a
-#' warning: use `format` for them. A dot is never a separator: `"45.74"` is
+#' with two or more spaces and no comma and no such letters (`"45 30 74 30"`)
+#' give `NA` with a warning: use `format` for them. A dot is never a separator: `"45.74"` is
 #' one number, not two coordinates.
 #'
 #' Each part accepts the formats of [parse_lat()] and [parse_lon()]:
@@ -151,6 +156,9 @@
 #' parse_llstr("N4.9196, E101.347")
 #' # no comma: the only space is the separator
 #' parse_llstr("N4.9196 E101.347")
+#' # several spaces: the space next to the direction letters is the separator
+#' parse_llstr("N 4.9196 E 101.347")
+#' parse_llstr("4 51 36 S 101 34 7 W")
 #' # signed decimal degrees
 #' parse_llstr("4.9196 -101.347")
 #'
