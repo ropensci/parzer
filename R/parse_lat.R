@@ -48,6 +48,10 @@
 #'   the sign: `"- 45"`. With `H`, the rules are
 #'   the same as with `format = NULL`: `"-45S"` and `"+45S"` give -45, but
 #'   `"-45N"` gives `NA`, because the minus sign and the letter disagree.
+#'   Do not write the sign in the pattern: `"-DD"` is an error, because the
+#'   sign is already read and a written one would hide it, so that "-45"
+#'   would give 45. A dash after `D` is a separator and is fine: `"DD-MM"`
+#'   reads "45-30" as 45.5.
 #'
 #' Spaces at the start and at the end of a value are ignored. The pattern is
 #' matched against the value as it is given: the cleaning done with

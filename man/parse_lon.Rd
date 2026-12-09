@@ -127,6 +127,10 @@ Minus sign section). Spaces may follow
 the sign: \code{"- 45"}. With \code{H}, the rules are
 the same as with \code{format = NULL}: \code{"-45S"} and \code{"+45S"} give -45, but
 \code{"-45N"} gives \code{NA}, because the minus sign and the letter disagree.
+Do not write the sign in the pattern: \code{"-DD"} is an error, because the
+sign is already read and a written one would hide it, so that "-45"
+would give 45. A dash after \code{D} is a separator and is fine: \code{"DD-MM"}
+reads "45-30" as 45.5.
 }
 
 Spaces at the start and at the end of a value are ignored. The pattern is

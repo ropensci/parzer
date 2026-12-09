@@ -104,6 +104,10 @@
 #' - Strings that do not match any pattern, or that give `NA` for one value
 #'   or both, are listed in one warning. They are not read again with
 #'   `format = NULL`.
+#' - As in [parse_lat()], a sign is always read in front of each `D` block, so
+#'   do not write one in the pattern: `"DD,-DDD"` and `"-DD DDD"` are errors.
+#'   A lone dash between the two coordinates is a separator and is fine:
+#'   `"DD-DDD"` reads "45-074" as 45 and 74, and "45--074" as 45 and -74.
 #' - A pattern that cannot work is an error, for example `"DDMMSS"` (only
 #'   one `D` block) or `"DDMMSSHH DDDMMSSH"` (two `H` for one coordinate).
 #'

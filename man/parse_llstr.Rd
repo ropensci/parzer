@@ -124,6 +124,10 @@ the end are ignored.
 \item Strings that do not match any pattern, or that give \code{NA} for one value
 or both, are listed in one warning. They are not read again with
 \code{format = NULL}.
+\item As in \code{\link[=parse_lat]{parse_lat()}}, a sign is always read in front of each \code{D} block, so
+do not write one in the pattern: \code{"DD,-DDD"} and \code{"-DD DDD"} are errors.
+A lone dash between the two coordinates is a separator and is fine:
+\code{"DD-DDD"} reads "45-074" as 45 and 74, and "45--074" as 45 and -74.
 \item A pattern that cannot work is an error, for example \code{"DDMMSS"} (only
 one \code{D} block) or \code{"DDMMSSHH DDDMMSSH"} (two \code{H} for one coordinate).
 }
