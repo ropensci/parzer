@@ -484,6 +484,154 @@ test_that("format: spaces between the sign and the digits, as with format = NULL
   expect_equal(res, data.frame(lat = NA_real_, lon = NA_real_))
 })
 
+test_that("format: a sign written before D is an error, not a silent plus", {
+  # the sign group before D already reads the sign: a "-" in the format
+  # would be matched by the format and leave the sign empty
+  msg <- "a sign before D is always read, do not write it in the format"
+  bad_formats <- c(
+    "-DD",
+    "+DD",
+    "- DD",
+    "-  DD",
+    "\u2212DD",
+    "\u2013DD",
+    "\u2014 DD",
+    "\u2010DD",
+    "\u207BDD",
+    "\uFE63DD",
+    "\uFF0DDD",
+    "-DD'",
+    "-DD MM",
+    "-DD.d",
+    "-DDMMSS.s",
+    "H-DD",
+    "H - DD",
+    "H -DD",
+    "(-DD)",
+    "--DD"
+  )
+  for (f in bad_formats) {
+    expect_error(parse_lat("45", format = f), msg, fixed = TRUE, label = f)
+    expect_error(parse_lon("45", format = f), msg, fixed = TRUE, label = f)
+  }
+  # the cases that gave a positive value without a warning
+  expect_error(
+    parse_lon("-074.5", format = "-DDD.d"),
+    "invalid format \"-DDD.d\": a sign before D is always read",
+    fixed = TRUE
+  )
+  expect_error(parse_lat("-45", format = "-DD"), msg, fixed = TRUE)
+  expect_error(parse_lat("-45'", format = "-DD'"), msg, fixed = TRUE)
+  expect_error(parse_lat("-45 30", format = "-DD MM"), msg, fixed = TRUE)
+  expect_error(parse_lat("N-45", format = "H-DD"), msg, fixed = TRUE)
+  # one bad format in several is enough, and nothing is parsed
+  expect_error(parse_lat("45", format = c("DD", "-DD")), msg, fixed = TRUE)
+  # without the sign in the format, the sign group reads it
+  expect_equal(parse_lat("-45", format = "DD"), -45)
+  expect_equal(parse_lon("-074.5", format = "DDD.d"), -74.5)
+  expect_equal(parse_lat("-45'", format = "DD'"), -45)
+  expect_equal(parse_lat("-45 30", format = "DD MM"), -45.5)
+  expect_equal(parse_lat("N45", format = "HDD"), 45)
+  expect_equal(parse_lat("S-45", format = "HDD"), -45)
+  # parse_lon_lat() checks both formats
+  expect_error(
+    parse_lon_lat("-074.5", "-45", lon_format = "-DDD.d", lat_format = "DD"),
+    "invalid format \"-DDD.d\"",
+    fixed = TRUE
+  )
+  expect_error(
+    parse_lon_lat("-074.5", "-45", lon_format = "DDD.d", lat_format = "-DD"),
+    "invalid format \"-DD\"",
+    fixed = TRUE
+  )
+  expect_equal(
+    parse_lon_lat("-074.5", "-45", lon_format = "DDD.d", lat_format = "DD"),
+    data.frame(lon = -74.5, lat = -45)
+  )
+})
+
+test_that("format: a dash between D and M, or M and S, is a separator", {
+  expect_equal(parse_lat("45-30", format = "DD-MM"), 45.5)
+  expect_equal(parse_lat("-45-30", format = "DD-MM"), -45.5)
+  dms <- 45 + 30 / 60 + 15 / 3600
+  expect_equal(parse_lat("45-30-15", format = "DD-MM-SS"), dms)
+  expect_equal(parse_lat("-45-30-15", format = "DD-MM-SS"), -dms)
+  expect_equal(parse_lat("45 - 30", format = "DD - MM"), 45.5)
+  expect_equal(parse_lon("-074-30", format = "DDD-MM"), -74.5)
+  expect_equal(parse_lat("45-30S", format = "DD-MMH"), -45.5)
+  expect_equal(
+    parse_lon_lat(
+      "074-30",
+      "45-30",
+      lon_format = "DDD-MM",
+      lat_format = "DD-MM"
+    ),
+    data.frame(lon = 74.5, lat = 45.5)
+  )
+})
+
+test_that("pair format: a sign before a D block is an error, a lone dash is not", {
+  msg <- "a sign before D is always read, do not write it in the format"
+  # before the first D, or after an H: the part is named in the message
+  for (f in c("-DD DDD", "+DD DDD", "H-DD HDDD", "H - DD H DDD")) {
+    expect_error(
+      parse_llstr("45 074", format = f),
+      msg,
+      fixed = TRUE,
+      label = f
+    )
+  }
+  # before the second D: the dash is a sign, unless it is the only
+  # separator ("DD-DDD", "DD- DDD", "DD - DDD")
+  for (f in c(
+    "DD,-DDD",
+    "DD, -DDD",
+    "DD -DDD",
+    "DD--DDD",
+    "DDH -DDD",
+    "DDH,+DDD",
+    "HDD H-DDD"
+  )) {
+    expect_error(
+      parse_llstr("45 074", format = f),
+      msg,
+      fixed = TRUE,
+      label = f
+    )
+  }
+  expect_error(
+    parse_llstr("45,-074", format = "DD,-DDD"),
+    "invalid format \"DD,-DDD\": a sign before D is always read",
+    fixed = TRUE
+  )
+  # a lone dash between the coordinates is a separator, and a sign after it
+  # is still read
+  expect_equal(
+    parse_llstr(
+      c("45-074", "45--074", "-45-074"),
+      format = "DD-DDD"
+    ),
+    data.frame(lat = c(45, 45, -45), lon = c(74, -74, 74))
+  )
+  expect_equal(
+    parse_llstr("45- 074", format = "DD- DDD"),
+    data.frame(lat = 45, lon = 74)
+  )
+  expect_equal(
+    parse_llstr("45 - 074", format = "DD - DDD"),
+    data.frame(lat = 45, lon = 74)
+  )
+  expect_equal(
+    parse_llstr("45N-074W", format = "DDH-DDDH"),
+    data.frame(lat = 45, lon = -74)
+  )
+  # no sign in the format: the sign group of each part reads it
+  expect_equal(
+    parse_llstr(c("-45, -074", "45 -074"), format = c("DD, DDD", "DD DDD")),
+    data.frame(lat = c(-45, 45), lon = c(-74, -74))
+  )
+})
+
 test_that("format: H only accepts the letters of its own pair", {
   expect_warning(
     res <- parse_lat(c("45E", "45w"), format = "DDH"),

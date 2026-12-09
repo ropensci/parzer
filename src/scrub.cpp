@@ -45,6 +45,15 @@ static bool is_kept(unsigned int cp) {
          cp == '\'' || cp == '-';
 }
 
+// Minus sign (U+2212), the hyphens and dashes U+2010 to U+2014 (hyphen,
+// non-breaking hyphen, figure dash, en dash, em dash), the superscript minus
+// and the small hyphen-minus. The full-width one is a full-width ASCII
+// character, see below. R/format.R has the same list.
+static bool is_minus(unsigned int cp) {
+  return (cp >= 0x2010 && cp <= 0x2014) || cp == 0x2212 || cp == 0x207B ||
+         cp == 0xFE63;
+}
+
 // [[Rcpp::export]]
 Rcpp::CharacterVector pz_scrub(Rcpp::CharacterVector x) {
   const R_xlen_t n = x.size();
@@ -62,9 +71,11 @@ Rcpp::CharacterVector pz_scrub(Rcpp::CharacterVector x) {
       const int len = read_utf8(p, cp);
       if (len == 0) Rcpp::stop("input string %d is invalid UTF-8", i + 1);
       p += len;
-      if (cp == 0x2212 || cp == 0x2013 || cp == 0x2014) {
-        // R: gsub("[\u2212\u2013\u2014]", "-", x)
-        // Unicode minus sign, en dash and em dash are a minus sign
+      // full-width ASCII (U+FF01 to U+FF5E) is the ASCII character U+0021 to
+      // U+007E written wide: "\uFF37" is "W", "\uFF14\uFF15" is "45"
+      if (cp >= 0xFF01 && cp <= 0xFF5E) cp -= 0xFEE0;
+      if (is_minus(cp)) {
+        // R: gsub("[\u2212\u2013\u2014]", "-", x), now with more dashes
         buf += '-';
       } else if (is_kept(cp)) {
         buf += static_cast<char>(cp);

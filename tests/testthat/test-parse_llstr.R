@@ -154,6 +154,82 @@ test_that("parse_llstr cuts at the only space whatever the number of dots", {
   expect_equal(pz_split_llstr_string("45.5 74"), c("45.5", "74"))
 })
 
+test_that("parse_llstr cuts at the space next to two direction letters", {
+  # letters in front of the numbers, or behind them
+  expect_no_warning(
+    res <- parse_llstr(c(
+      "N 4.9196 E 101.347",
+      "S 4.9196 W 101.347",
+      "4.9196 N 101.347 E",
+      "n 4.9196 e 101.347",
+      "  N   4.9196    E   101.347  ",
+      "N 45 30 E 74 30",
+      "N 45 30 15 E 74 30 15",
+      "45 30 15 S 74 30 15 W"
+    ))
+  )
+  expect_equal(
+    res,
+    data.frame(
+      lat = c(
+        4.9196,
+        -4.9196,
+        4.9196,
+        4.9196,
+        4.9196,
+        45.5,
+        45 + 30 / 60 + 15 / 3600,
+        -(45 + 30 / 60 + 15 / 3600)
+      ),
+      lon = c(
+        101.347,
+        -101.347,
+        101.347,
+        101.347,
+        101.347,
+        74.5,
+        74 + 30 / 60 + 15 / 3600,
+        -(74 + 30 / 60 + 15 / 3600)
+      )
+    )
+  )
+  # longitude first: the letters decide, as with a comma
+  expect_equal(
+    parse_llstr("E 101.347 N 4.9196"),
+    data.frame(lat = 4.9196, lon = 101.347)
+  )
+  expect_equal(
+    pz_split_llstr_string("N 4.9196 E 101.347"),
+    c("N 4.9196", "E 101.347")
+  )
+  expect_equal(
+    pz_split_llstr_string("4.9196 N 101.347 E"),
+    c("4.9196 N", "101.347 E")
+  )
+})
+
+test_that("parse_llstr does not cut at letters when the layout is unclear", {
+  unclear <- c(
+    "N 4.9196 101.347 E", # one letter in front, one behind
+    "N 4 E 101 W 5", # three letters
+    "N 4.9196 101.347", # one letter
+    "4.9196 101.347 E 5", # one letter in the middle
+    "N 4.9196, E 101.347, 5", # two commas
+    "N4.9196E101.347", # letters touch the numbers
+    "45 30 74 30"
+  )
+  for (bad in unclear) {
+    expect_warning(res <- parse_llstr(bad), "could not split", label = bad)
+    expect_equal(res, data.frame(lat = NA_real_, lon = NA_real_), label = bad)
+  }
+  # two letters of the same kind: cut, then NA for contradicting letters
+  expect_warning(
+    res <- parse_llstr("N 4.9196 N 101.347"),
+    "direction letters contradict each other, got: N 4.9196 N 101.347"
+  )
+  expect_equal(res, data.frame(lat = NA_real_, lon = NA_real_))
+})
+
 test_that("parse_llstr never cuts a single number at its dot", {
   expect_warning(res <- parse_llstr("45.74"), "could not split")
   expect_equal(res, data.frame(lat = NA_real_, lon = NA_real_))
@@ -181,7 +257,9 @@ documented_llstr <- data.frame(
     "45-30-15, 74-30-15",
     "\u221245.5, \u201374.5",
     "4.9196 -101.347",
-    "4:51:36S 101:34:7W"
+    "4:51:36S 101:34:7W",
+    "N 4.9196 E 101.347",
+    "45 30 N 74 30 W"
   ),
   lat = c(
     45.5,
@@ -200,7 +278,9 @@ documented_llstr <- data.frame(
     45 + 30 / 60 + 15 / 3600,
     -45.5,
     4.9196,
-    -(4 + 51 / 60 + 36 / 3600)
+    -(4 + 51 / 60 + 36 / 3600),
+    4.9196,
+    45 + 30 / 60
   ),
   lon = c(
     -74.5,
@@ -219,7 +299,9 @@ documented_llstr <- data.frame(
     74 + 30 / 60 + 15 / 3600,
     -74.5,
     -101.347,
-    -(101 + 34 / 60 + 7 / 3600)
+    -(101 + 34 / 60 + 7 / 3600),
+    101.347,
+    -(74 + 30 / 60)
   ),
   stringsAsFactors = FALSE
 )
@@ -466,7 +548,29 @@ test_that("every E is the direction letter E, even between two digits", {
     res[["value"]],
     data.frame(lat = c(4, 45, 45), lon = c(NA, 74, 74))
   )
-  expect_identical(res[["warnings"]], "invalid characters, got: 1.5e2")
+  expect_identical(
+    res[["warnings"]],
+    "only the last of degrees, minutes, seconds can be decimal, got: 1.5e2"
+  )
+})
+
+test_that("parse_llstr: E between digits is the direction letter, like W", {
+  expect_no_warning(
+    res <- parse_llstr(c("10, 74W54", "10, 74E54", "74E54, 10"))
+  )
+  expect_equal(res, data.frame(lat = c(10, 10, 10), lon = c(-74.9, 74.9, 74.9)))
+  expect_no_warning(res <- parse_llstr("10, 74E30'45\""))
+  expect_equal(res, data.frame(lat = 10, lon = 74.5125))
+  # packed digits need format, as with W, and the warning says so
+  res <- collect_warnings(parse_llstr("10, 74E5423"))
+  expect_equal(res[["value"]], data.frame(lat = 10, lon = NA_real_))
+  expect_match(res[["warnings"]], "not within 0/60 range, got: 74e5423")
+  expect_match(res[["warnings"]], "try the format argument")
+  expect_no_match(res[["warnings"]], "invalid characters")
+  expect_no_warning(
+    res <- parse_llstr("10 74E5423", format = "DD DDHMMSS")
+  )
+  expect_equal(res, data.frame(lat = 10, lon = 74 + 54 / 60 + 23 / 3600))
 })
 
 test_that("the swap hint needs a latitude out of range", {

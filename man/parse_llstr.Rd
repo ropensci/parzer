@@ -52,11 +52,16 @@ and inside each part are fine: \code{"45.5, -74.5"}, \code{"45 30 15 S , 74 30 1
 \code{"45.5 -74.5"}, \code{"N45.5 W74.5"}, \code{"45.5N 74.5W"}. Degrees, minutes and
 seconds then need a symbol between them, not a space:
 \verb{"45°30'15\\"S 74°30'15\\"W"}, \code{"45:30:15 -74:30:15"}
+\item the space next to the direction letters, when the string has no comma and
+no semicolon and exactly two direction letters, both in front of their
+numbers or both behind: \code{"N 4.9196 E 101.347"}, \code{"N 45 30 E 74 30"},
+\code{"45 30 N 74 30 W"}. A letter that touches the next number does not
+count: \code{"N4.9196E101.347"} has no cut
 }
 
 Strings with no separator (\code{"N45.5W74.5"}), with two or more commas, or
-with two or more spaces and no comma (\code{"45 30 74 30"}) give \code{NA} with a
-warning: use \code{format} for them. A dot is never a separator: \code{"45.74"} is
+with two or more spaces and no comma and no such letters (\code{"45 30 74 30"})
+give \code{NA} with a warning: use \code{format} for them. A dot is never a separator: \code{"45.74"} is
 one number, not two coordinates.
 
 Each part accepts the formats of \code{\link[=parse_lat]{parse_lat()}} and \code{\link[=parse_lon]{parse_lon()}}:
@@ -67,7 +72,8 @@ Each part accepts the formats of \code{\link[=parse_lat]{parse_lat()}} and \code
 \item degrees and decimal minutes: \code{"45 30.5, -74 30.5"}, \code{"N45°30.5', W74°30.5'"}
 \item degrees, minutes and seconds with any symbols or a dash between them:
 \verb{"45°30'15\\", -74°30'15\\""}, \code{"45:30:15N, 74:30:15W"}, \code{"45-30-15, 74-30-15"}
-\item a Unicode minus sign or a dash (U+2212, \verb{–}) in front of a number is read as a
+\item a Unicode minus sign or a dash (U+2212, \verb{–}, and the others listed in the
+Minus sign section of \code{\link[=parse_lat]{parse_lat()}}) in front of a number is read as a
 minus sign. Spaces may follow it: \code{"- 45.5, - 74.5"}
 }
 }
@@ -118,6 +124,10 @@ the end are ignored.
 \item Strings that do not match any pattern, or that give \code{NA} for one value
 or both, are listed in one warning. They are not read again with
 \code{format = NULL}.
+\item As in \code{\link[=parse_lat]{parse_lat()}}, a sign is always read in front of each \code{D} block, so
+do not write one in the pattern: \code{"DD,-DDD"} and \code{"-DD DDD"} are errors.
+A lone dash between the two coordinates is a separator and is fine:
+\code{"DD-DDD"} reads "45-074" as 45 and 74, and "45--074" as 45 and -74.
 \item A pattern that cannot work is an error, for example \code{"DDMMSS"} (only
 one \code{D} block) or \code{"DDMMSSHH DDDMMSSH"} (two \code{H} for one coordinate).
 }
@@ -172,6 +182,9 @@ parse_llstr("N4.9196, E101.346")
 parse_llstr("N4.9196, E101.347")
 # no comma: the only space is the separator
 parse_llstr("N4.9196 E101.347")
+# several spaces: the space next to the direction letters is the separator
+parse_llstr("N 4.9196 E 101.347")
+parse_llstr("4 51 36 S 101 34 7 W")
 # signed decimal degrees
 parse_llstr("4.9196 -101.347")
 

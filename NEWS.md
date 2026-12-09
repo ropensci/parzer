@@ -1,3 +1,23 @@
+parzer 0.6.2.9000
+================
+
+### NEW FEATURES
+
+* `parse_llstr()` reads strings that have several spaces and exactly two direction letters, both in front of their numbers or both behind them: "N 4.9196 E 101.347", "N 45 30 E 74 30" and "45 30 N 74 30 W". Before, they gave `NA` with a warning, because only one comma, one space or one semicolon cut a string in two. The string is cut at the space next to the letters. Strings with a comma or a semicolon are cut as before, and so are strings with one space only. Unclear layouts still give `NA` with a warning: "N4.9196E101.347" (no space), "N 4.9196 101.347 E" (letters in front and behind) and "45 30 74 30" (no letters). Only rows that gave `NA` before can change.
+
+### BUG FIX
+
+* A sign written in the `format` argument right before the degrees (`D`) is now an error. Before, it hid the sign of the value, so a negative value was read as positive without a warning: `parse_lon("-074.5", format = "-DDD.d")`, `parse_lat("-45", format = "-DD")` and `parse_lat("N-45", format = "H-DD")` gave 74.5, 45 and 45. A sign is always read in front of the degrees, so write `"DDD.d"` and `"DD"`. The same holds for both coordinates of `parse_llstr()` and for `parse_lon_lat()`. A dash between the units stays a separator: `parse_lat("45-30", format = "DD-MM")` gives 45.5. In `parse_llstr()`, a lone dash between the two coordinates also stays a separator (`"DD-DDD"`), but `"DD,-DDD"` and `"DD -DDD"` are errors, because the dash is then the sign of the second coordinate.
+* More dashes are read as a minus sign, with and without the `format` argument. Before, "\u201045" (hyphen), "\u201245" (figure dash), "\uFE6345" (small hyphen-minus), "\uFF0D45" (full-width hyphen-minus) and "\u207B45" (superscript minus) gave 45 without a warning, because the dash was ignored. They now give -45, like the Unicode minus (U+2212), the en dash and the em dash did already.
+* Full-width characters (U+FF01 to U+FF5E, as in Chinese or Japanese texts) are read as the ASCII characters they stand for. Before, a full-width letter, digit or dot was ignored without a warning: "45\uFF37" (full-width W) gave 45 East, "\uFF3345" (full-width S) gave 45 North, "45\uFF0E5" gave 45 degrees 5 minutes and "4\uFF15" gave 4. Other characters that are not ASCII are still separators. The `format` argument does not read full-width digits: those values give `NA` with a warning.
+
+parzer 0.6.2
+============
+
+### BUG FIX
+
+* A direction letter E between digits is no longer mistaken for the "e" of a number in scientific notation. Before, "74E54" gave `NA` with a warning "invalid characters", while "74W54" worked: `parse_lon("74E54")` now gives 74.9, like -74.9 for "74W54". The same holds in `parse_llstr()`, `parse_lon_lat()` and `parse_parts_lon()`. "74E5423" still gives `NA`, because packed digits need the `format` argument, but the warning now says so, as it does for "74W5423": `parse_lon("74E5423", format = "DDHMMSS")` gives 74.90639. An "e" is now always read as East, so "45e2" gives 45.0333 (45 degrees, 2 minutes East) and is no longer `NA`. "-45.23232e24" and "1.5e2" still give `NA`, with a different warning.
+
 parzer 0.6.1
 ============
 

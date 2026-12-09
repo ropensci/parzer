@@ -24,6 +24,14 @@ check_format <- function(format, compile = compile_format) {
   lapply(X = format, FUN = compile)
 }
 
+# the signs that format = NULL reads (see is_minus() in src/scrub.cpp): + - and
+# the Unicode minus and dashes
+sign_chars <- "[-+\u2010-\u2014\u2212\u207B\uFE63\uFF0D]"
+
+# why a sign cannot be written in a format: the sign group before each D
+# already reads it
+sign_before_d <- "a sign before D is always read, do not write it in the format"
+
 # runs of the same letter ("DD", "mmm", "H") and single other characters
 format_tokens <- function(format) {
   regmatches(
@@ -96,6 +104,17 @@ compile_format <- function(format, label = paste0("\"", format, "\"")) {
     fail("D, M and S must come in this order")
   }
 
+  # a sign right before D (spaces allowed) would be matched by the format and
+  # leave the sign group empty: "-45" would be read as 45
+  before_d <- tokens[seq_len(which(first == "D") - 1L)]
+  before_d <- before_d[before_d != " "]
+  if (
+    length(before_d) > 0L &&
+      grepl(pattern = sign_chars, x = before_d[[length(before_d)]], perl = TRUE)
+  ) {
+    fail(sign_before_d)
+  }
+
   groups <- character(0)
   pieces <- character(length(tokens))
   for (i in seq_along(tokens)) {
@@ -103,10 +122,8 @@ compile_format <- function(format, label = paste0("\"", format, "\"")) {
     if (is.element(el = first[[i]], set = c("D", "M", "S"))) {
       digits <- paste0("([0-9]{", nchar(tok), "})")
       if (first[[i]] == "D") {
-        # the signs that format = NULL reads (see scrub()): + - and the
-        # Unicode minus, en dash and em dash, with optional spaces after
-        # the sign, as with format = NULL: "- 45"
-        pieces[[i]] <- paste0("((?:[-+\u2212\u2013\u2014]\\s*)?)", digits)
+        # optional spaces after the sign, as with format = NULL: "- 45"
+        pieces[[i]] <- paste0("((?:", sign_chars, "\\s*)?)", digits)
         groups <- c(groups, "sign", "D")
       } else {
         pieces[[i]] <- digits
@@ -305,6 +322,23 @@ compile_pair_format <- function(format) {
   h <- which(startsWith(x = tokens[seq_len(cut - 1L)], prefix = "H"))
   if (length(h) > 1L) {
     cut <- h[[length(h)]]
+  }
+  # a sign before the second D block: only a lone dash between the
+  # coordinates is a separator ("DD-DDD", "DD- DDD", "DD - DDD"); with
+  # anything else ("DD,-DDD", "DD -DDD") it is the sign of the second one
+  if (startsWith(x = tokens[[cut]], prefix = "D")) {
+    before <- tokens[seq_len(cut - 1L)]
+    sep <- paste(
+      before[seq_along(before) > max(grep(pattern = "^[A-Za-z]", x = before))],
+      collapse = ""
+    )
+    lone_dash <- paste0("^(", sign_chars, " *| +", sign_chars, " +)$")
+    if (
+      grepl(pattern = sign_chars, x = sep, perl = TRUE) &&
+        !grepl(pattern = lone_dash, x = sep, perl = TRUE)
+    ) {
+      stop("invalid format ", label, ": ", sign_before_d, call. = FALSE)
+    }
   }
   parts <- c(
     paste(tokens[seq_len(cut - 1L)], collapse = ""),

@@ -38,10 +38,15 @@
 #'   `"45.5 -74.5"`, `"N45.5 W74.5"`, `"45.5N 74.5W"`. Degrees, minutes and
 #'   seconds then need a symbol between them, not a space:
 #'   `"45°30'15\"S 74°30'15\"W"`, `"45:30:15 -74:30:15"`
+#' - the space next to the direction letters, when the string has no comma and
+#'   no semicolon and exactly two direction letters, both in front of their
+#'   numbers or both behind: `"N 4.9196 E 101.347"`, `"N 45 30 E 74 30"`,
+#'   `"45 30 N 74 30 W"`. A letter that touches the next number does not
+#'   count: `"N4.9196E101.347"` has no cut
 #'
 #' Strings with no separator (`"N45.5W74.5"`), with two or more commas, or
-#' with two or more spaces and no comma (`"45 30 74 30"`) give `NA` with a
-#' warning: use `format` for them. A dot is never a separator: `"45.74"` is
+#' with two or more spaces and no comma and no such letters (`"45 30 74 30"`)
+#' give `NA` with a warning: use `format` for them. A dot is never a separator: `"45.74"` is
 #' one number, not two coordinates.
 #'
 #' Each part accepts the formats of [parse_lat()] and [parse_lon()]:
@@ -52,7 +57,8 @@
 #' - degrees and decimal minutes: `"45 30.5, -74 30.5"`, `"N45°30.5', W74°30.5'"`
 #' - degrees, minutes and seconds with any symbols or a dash between them:
 #'   `"45°30'15\", -74°30'15\""`, `"45:30:15N, 74:30:15W"`, `"45-30-15, 74-30-15"`
-#' - a Unicode minus sign or a dash (U+2212, `–`) in front of a number is read as a
+#' - a Unicode minus sign or a dash (U+2212, `–`, and the others listed in the
+#'   Minus sign section of [parse_lat()]) in front of a number is read as a
 #'   minus sign. Spaces may follow it: `"- 45.5, - 74.5"`
 #'
 #' @section Order:
@@ -98,6 +104,10 @@
 #' - Strings that do not match any pattern, or that give `NA` for one value
 #'   or both, are listed in one warning. They are not read again with
 #'   `format = NULL`.
+#' - As in [parse_lat()], a sign is always read in front of each `D` block, so
+#'   do not write one in the pattern: `"DD,-DDD"` and `"-DD DDD"` are errors.
+#'   A lone dash between the two coordinates is a separator and is fine:
+#'   `"DD-DDD"` reads "45-074" as 45 and 74, and "45--074" as 45 and -74.
 #' - A pattern that cannot work is an error, for example `"DDMMSS"` (only
 #'   one `D` block) or `"DDMMSSHH DDDMMSSH"` (two `H` for one coordinate).
 #'
@@ -151,6 +161,9 @@
 #' parse_llstr("N4.9196, E101.347")
 #' # no comma: the only space is the separator
 #' parse_llstr("N4.9196 E101.347")
+#' # several spaces: the space next to the direction letters is the separator
+#' parse_llstr("N 4.9196 E 101.347")
+#' parse_llstr("4 51 36 S 101 34 7 W")
 #' # signed decimal degrees
 #' parse_llstr("4.9196 -101.347")
 #'

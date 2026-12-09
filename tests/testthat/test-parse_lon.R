@@ -124,6 +124,65 @@ test_that("parse_lon reads with format when it is given", {
   expect_error(parse_lon("74E", format = "dms"), "invalid format \"dms\"")
 })
 
+test_that("parse_lon: E between digits is the direction letter, like W", {
+  expect_no_warning(res <- parse_lon(lon = c("74W54", "74E54")))
+  expect_equal(res, c(-74.9, 74.9))
+  expect_no_warning(res <- parse_lon(lon = c("74W54.5", "74E54.5")))
+  expect_equal(res, c(-1, 1) * (74 + 54.5 / 60))
+  expect_no_warning(res <- parse_lon(lon = c("74W30'45\"", "74E30'45\"")))
+  expect_equal(res, c(-1, 1) * 74.5125)
+  expect_no_warning(res <- parse_lon(lon = c("74W 54", "74e54", "074E54")))
+  expect_equal(res, c(-74.9, 74.9, 74.9))
+  # the other functions read it the same way
+  expect_equal(parse_parts_lon(str = "74E54")[["deg"]], 74)
+  expect_equal(parse_parts_lon(str = "74W54")[["deg"]], -74)
+  expect_equal(parse_parts_lon(str = "74E54")[["min"]], 54)
+  expect_equal(parse_lon_lat(lon = "74E54", lat = "10")[["lon"]], 74.9)
+  expect_equal(parse_lon_lat(lon = "74W54", lat = "10")[["lon"]], -74.9)
+})
+
+test_that("parse_lon: packed digits with E hint at format, like W", {
+  res_e <- collect_warnings(parse_lon(lon = "74E5423"))
+  res_w <- collect_warnings(parse_lon(lon = "74W5423"))
+  expect_identical(res_e[["value"]], NA_real_)
+  expect_length(res_e[["warnings"]], 1L)
+  expect_match(res_e[["warnings"]], "not within 0/60 range, got: 74e5423")
+  expect_match(res_e[["warnings"]], "try the format argument")
+  expect_no_match(res_e[["warnings"]], "invalid characters")
+  # same message as W, except for the letter
+  expect_identical(
+    sub(
+      pattern = "74e5423",
+      replacement = "74w5423",
+      x = res_e[["warnings"]],
+      fixed = TRUE
+    ),
+    res_w[["warnings"]]
+  )
+  expect_equal(
+    parse_lon(lon = "74E5423", format = "DDHMMSS"),
+    74 + 54 / 60 + 23 / 3600
+  )
+  expect_equal(
+    parse_lon(lon = "74W5423", format = "DDHMMSS"),
+    -(74 + 54 / 60 + 23 / 3600)
+  )
+  expect_equal(parse_lon(lon = "74E54", format = "DDHMM"), 74.9)
+})
+
+test_that("parse_lat: E is not a latitude letter, with or without digits around", {
+  expect_warning(
+    res <- parse_lat(lat = "74E54"),
+    "invalid direction letter, got: 74e54"
+  )
+  expect_true(is.na(res))
+  expect_warning(
+    res <- parse_parts_lat(str = "74E54"),
+    "invalid direction letter, got: 74e54"
+  )
+  expect_true(all(is.na(res)))
+})
+
 test_that("parse_lon: packed digits get a hint to format", {
   for (x in c("2343 56E", "0002741W", "174 3075")) {
     res <- collect_warnings(parse_lon(x))
@@ -193,9 +252,17 @@ test_that("parse_parts_lon() and parse_hemisphere() reject minutes >= 60", {
 })
 
 test_that("parse_lon/parse_lat: exponents, repeated directions and signs", {
-  expect_warning(res <- parse_lon("45e2"), "invalid characters")
+  # an "e" is never an exponent: it is the direction letter E
+  expect_equal(parse_lon("45e2"), 45 + 2 / 60)
+  expect_warning(
+    res <- parse_lon("-45.23232e24"),
+    "minus sign and direction letter disagree"
+  )
   expect_true(is.na(res))
-  expect_warning(res <- parse_lon("-45.23232e24"), "invalid characters")
+  expect_warning(
+    res <- parse_lon("45.5e2"),
+    "only the last of degrees, minutes, seconds can be decimal"
+  )
   expect_true(is.na(res))
   expect_warning(res <- parse_lon("74ew"), "invalid cardinal direction")
   expect_true(is.na(res))
@@ -204,6 +271,70 @@ test_that("parse_lon/parse_lat: exponents, repeated directions and signs", {
   expect_equal(parse_lon("74 W"), -74)
   expect_equal(parse_lat("40 s"), -40)
   expect_equal(parse_lat("-40.5"), -40.5)
+})
+
+test_that("parse_lon and parse_lat: every minus-like character is a minus sign", {
+  minus <- c(
+    "\u2010",
+    "\u2011",
+    "\u2012",
+    "\u2013",
+    "\u2014",
+    "\u2212",
+    "\u207B",
+    "\uFE63",
+    "\uFF0D"
+  )
+  for (m in minus) {
+    label <- sprintf("U+%04X", utf8ToInt(m))
+    expect_no_warning(res <- parse_lon(lon = paste0(m, c("45", " 45.5"))))
+    expect_equal(res, c(-45, -45.5), label = label)
+    expect_equal(parse_lat(lat = paste0(m, "45")), -45, label = label)
+    expect_equal(
+      parse_lon(lon = paste0(m, "0743056"), format = "DDDMMSS"),
+      -(74 + 30 / 60 + 56 / 3600),
+      label = label
+    )
+    expect_equal(
+      parse_lat(lat = paste0(m, "4530"), format = "DDMM"),
+      -45.5,
+      label = label
+    )
+    expect_equal(
+      parse_llstr(str = paste0(m, "45, 74"))[["lat"]],
+      -45,
+      label = label
+    )
+    # the sign and the letter still must agree
+    expect_warning(
+      res <- parse_lon(lon = paste0(m, "45E")),
+      "minus sign and direction letter disagree",
+      label = label
+    )
+    expect_true(is.na(res), label = label)
+  }
+})
+
+test_that("parse_lon and parse_lat: full-width ASCII is read as ASCII", {
+  # before, the full-width letter, dot and digits were ignored silently
+  expect_no_warning(
+    res <- parse_lon(lon = c("45\uFF37", "45\uFF25", "W\uFF14\uFF15"))
+  )
+  expect_equal(res, c(-45, 45, -45))
+  expect_equal(parse_lon(lon = "45\uFF0E5"), 45.5)
+  expect_equal(parse_lon(lon = "\uFF14\uFF15\uFF0E\uFF15\uFF37"), -45.5)
+  expect_equal(
+    parse_lat(lat = c("\uFF3345", "45\uFF2E", "\uFF0D45")),
+    c(-45, 45, -45)
+  )
+  expect_equal(
+    parse_llstr(
+      str = "\uFF2E\uFF14\uFF0E\uFF19\uFF11\uFF19\uFF16\uFF0C \uFF25101.347"
+    ),
+    data.frame(lat = 4.9196, lon = 101.347)
+  )
+  # other non-ASCII characters are still separators
+  expect_equal(parse_lon(lon = "45\u00BD"), 45)
 })
 
 test_that("parse_lon gives NA without a warning for NA input", {
